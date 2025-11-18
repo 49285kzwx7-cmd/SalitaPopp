@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SalitaPop! — An Interactive Digital Tool for Enhancing Knowledge of Filipino Vocabulary</title>
+<style>
+  :root{
+    --bg1:#ffd1e8; --bg2:#d7f0ff;
+    --card:#ffffffee; --muted:#6b6b6b;
+    --accent:#ff6fb1; --accent2:#6fb8ff;
+  }
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial;}
+  body{
+    background: radial-gradient(circle at 10% 20%, var(--bg1), transparent 20%),
+                radial-gradient(circle at 90% 80%, var(--bg2), transparent 20%),
+                linear-gradient(180deg,#fff 0%, #f7f9ff 100%);
+    display:flex;align-items:center;justify-content:center;padding:28px;
+  }
+
+  /* cute container */
+  .app{
+    width:100%;max-width:720px;background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.8));
+    border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.12);padding:20px;
+    position:relative;overflow:hidden;
+  }
+
+  /* blinking stars */
+  .star{position:absolute;border-radius:50%;opacity:0.9;mix-blend-mode:screen;animation:blink 2.8s infinite;}
+  .s1{width:12px;height:12px;background:#fff;left:28px;top:20px;animation-delay:0s;}
+  .s2{width:8px;height:8px;background:#fff;left:80%;top:40px;animation-delay:.3s;}
+  .s3{width:10px;height:10px;background:#fff;left:40%;top:10px;animation-delay:.8s;}
+  .s4{width:14px;height:14px;background:#fff;left:10%;top:70%;animation-delay:1.4s;}
+  .s5{width:9px;height:9px;background:#fff;left:85%;top:75%;animation-delay:2s;}
+  @keyframes blink{0%{opacity:.1;transform:scale(.9)}50%{opacity:1;transform:scale(1.2)}100%{opacity:.2;transform:scale(.95)}}
+
+  header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:20px;box-shadow:0 6px 18px rgba(111,183,255,0.18)}
+  h1{margin:0;font-size:18px}
+  p.desc{margin:0;color:var(--muted);font-size:13px}
+
+  .controls{display:flex;gap:10px;align-items:center;margin:12px 0;flex-wrap:wrap}
+  input[type="text"], select{
+    padding:10px 12px;border-radius:10px;border:1px solid #f0f0f0;background:transparent;min-width:160px;font-size:14px;
+  }
+
+  .card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:12px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+  .question{font-weight:700;font-size:20px;margin:0 0 10px}
+  .sub{color:var(--muted);margin-bottom:12px}
+
+  .choices{display:grid;gap:10px}
+  .choice{
+    background:linear-gradient(180deg,#fff,#faf8ff);padding:14px;border-radius:12px;border:1px solid #eee;font-weight:600;
+    cursor:pointer;box-shadow:0 6px 12px rgba(0,0,0,0.04);transition:transform .12s ease,box-shadow .12s;
+  }
+  .choice:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,0.08)}
+  .choice.correct{background:linear-gradient(90deg,#dff6e3,#eaffef);border-color:#7be08a;color:#0b5b1b}
+  .choice.wrong{background:linear-gradient(90deg,#ffe8e8,#fff0f0);border-color:#ff8a8a;color:#7b1b1b;opacity:0.95}
+
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px}
+  .score{font-weight:700}
+  .progress{flex:1;height:10px;background:#eee;border-radius:20px;margin:0 12px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+
+  .leader{max-height:240px;overflow:auto;padding-top:6px}
+  .leader li{list-style:none;padding:8px;border-radius:8px;margin-bottom:6px;background:#fbfbff;font-weight:600;display:flex;justify-content:space-between}
+
+  .small{font-size:13px;color:var(--muted)}
+  .bottom-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{padding:10px 14px;border-radius:12px;border:0;cursor:pointer;font-weight:700}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:white}
+  .btn-alt{background:#fff;border:1px solid #eee}
+
+  footer{margin-top:10px;text-align:center;color:var(--muted);font-size:12px}
+  /* responsive */
+  @media(max-width:520px){.controls{flex-direction:column;align-items:stretch}header{gap:10px}.logo{width:48px;height:48px}}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="SalitaPop quiz app">
+  <span class="star s1"></span><span class="star s2"></span><span class="star s3"></span><span class="star s4"></span><span class="star s5"></span>
+
+  <header>
+    <div class="logo">SP</div>
+    <div>
+      <h1>SalitaPop! <span style="font-weight:400;font-size:12px">— Filipino Vocabulary Quiz (Grade 6)</span></h1>
+      <p class="desc">An Interactive Digital Tool for Enhancing Knowledge of Filipino Vocabulary</p>
+    </div>
+  </header>
+
+  <div class="card">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <input id="nameInput" type="text" placeholder="I-type ang pangalan (optional)" />
+      <input id="sectionInput" type="text" placeholder="Section (optional)" />
+      <select id="difficulty">
+        <option value="all">Lahat ng level (20/30) — Default</option>
+        <option value="madali">Madali</option>
+        <option value="katamtaman">Katamtaman</option>
+        <option value="mahirap">Mahirap</option>
+      </select>
+      <button id="startBtn" class="btn-primary">Simulan</button>
+      <button id="resetBoard" class="btn-alt">Clear Leaderboard</button>
+    </div>
+    <p class="small" style="margin-top:8px">Piliin ang difficulty para sa different sets. Name & section ay makikita kapag nagta-type ka.</p>
+  </div>
+
+  <div id="quizArea" class="card" style="display:none">
+    <div>
+      <div class="question" id="qText">Question text</div>
+      <div class="sub" id="qSent">Piliin ang pinaka-tamang kahulugan</div>
+      <div class="choices" id="choices"></div>
+      <div class="meta">
+        <div class="score">Score: <span id="score">0</span></div>
+        <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+        <div class="small">#<span id="qIndex">0</span>/30</div>
+      </div>
+    </div>
+    <div class="bottom-actions">
+      <button id="prevBtn" class="btn-alt">Previous</button>
+      <button id="nextBtn" class="btn-alt">Next</button>
+      <button id="finishBtn" class="btn-primary">Tapusin</button>
+    </div>
+  </div>
+
+  <div id="resultArea" class="card" style="display:none">
+    <h3 id="resultTitle">Tapos na!</h3>
+    <p class="small" id="resultText"></p>
+    <div style="display:flex;gap:12px;align-items:center;margin:10px 0">
+      <div style="flex:1">
+        <label class="small">Player</label>
+        <div style="font-weight:800" id="resName">—</div>
+      </div>
+      <div style="flex:1">
+        <label class="small">Section</label>
+        <div style="font-weight:800" id="resSection">—</div>
+      </div>
+      <div style="flex:1">
+        <label class="small">Score</label>
+        <div style="font-weight:800" id="resScore">0</div>
+      </div>
+    </div>
+    <div style="margin-top:8px">
+      <h4 style="margin:0 0 8px">Leaderboard (local)</h4>
+      <ul id="leaderboard" class="leader"></ul>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button id="playAgain" class="btn-primary">Ulitin</button>
+      <button id="backToQuiz" class="btn-alt">Tingnan Quiz</button>
+    </div>
+  </div>
+
+  <footer>SalitaPop! • Cute & fun vocabulary practice</footer>
+</div>
+
+<script>
+/* --- Questions array (30) --- */
+const QUESTIONS = [
+  // Madali 1-10
+  {q:`Sa klase, sinabi ng guro: “Huwag kayong tamad, gumawa kayo ng takdang-aralin.”<br>Ano ang ibig sabihin ng <strong>tamad</strong>?`, choices:["Masipag","Tamad","Magalang","Mabilis"], a:1},
+  {q:`Si Ana ay nagdala ng bag sa paaralan.<br>Ano ang ibig sabihin ng <strong>bag</strong>?`, choices:["Aklat","Tsinelas","Lalagyan ng gamit","Sandok"], a:2},
+  {q:`Umuulan kaya kailangan natin ng payong.<br>Ano ang ibig sabihin ng <strong>payong</strong>?`, choices:["Sapatos","Pananggalang sa ulan","Damit","Kumot"], a:1},
+  {q:`Si Mario ay may bagong laruan.<br>Ano ang ibig sabihin ng <strong>laruan</strong>?`, choices:["Gamit pampaaralan","Bagay panglibangan","Damit","Sapatos"], a:1},
+  {q:`Ang aso ni Liza ay mabait at maalaga.<br>Ano ang ibig sabihin ng <strong>maalaga</strong>?`, choices:["Malakas","Mapagmahal at inaalagaan","Mahina","Maliit"], a:1},
+  {q:`Umupo ka sa upuan.<br>Ano ang ibig sabihin ng <strong>upuan</strong>?`, choices:["Lamesa","Paa","Silya","Pinto"], a:2},
+  {q:`Nagluto si Nanay ng masarap na sinigang.<br>Ano ang ibig sabihin ng <strong>sinigang</strong>?`, choices:["Ulam na may maasim","Matamis na pagkain","Inumin","Tinapay"], a:0},
+  {q:`Ang mga bata ay naglalaro sa bakuran.<br>Ano ang ibig sabihin ng <strong>bakuran</strong>?`, choices:["Kwarto","Lugar sa harap o likod ng bahay","Paaralan","Palengke"], a:1},
+  {q:`Si Juan ay mahilig sa aklat.<br>Ano ang ibig sabihin ng <strong>aklat</strong>?`, choices:["Libro","Lapis","Papel","Silya"], a:0},
+  {q:`Nagbigay si Lola ng tsokolate kay Anna.<br>Ano ang ibig sabihin ng <strong>tsokolate</strong>?`, choices:["Matamis na pagkain","Inumin","Sabon","Lapis"], a:0},
+
+  // Katamtaman 11-20
+  {q:`Si Ben ay nagpakita ng kabutihan sa kanyang kaklase.<br>Ano ang ibig sabihin ng <strong>kabutihan</strong>?`, choices:["Masamang ugali","Mabuting ginawa o asal","Kasamaan","Kalokohan"], a:1},
+  {q:`Nakakita kami ng bituin sa langit kagabi.<br>Ano ang ibig sabihin ng <strong>bituin</strong>?`, choices:["Buwan","Maliit na ilaw sa langit","Araw","Ulap"], a:1},
+  {q:`Ang lobo ay lumilipad sa hangin.<br>Ano ang ibig sabihin ng <strong>lumilipad</strong>?`, choices:["Tumakbo","Lumundag","Sumayaw","Gumagalaw sa hangin"], a:3},
+  {q:`Si Rosa ay may kasanayan sa pagtugtog ng gitara.<br>Ano ang ibig sabihin ng <strong>kasanayan</strong>?`, choices:["Kakayahan o galing","Kakulangan","Problema","Kaibigan"], a:0},
+  {q:`Ang matandang puno ay may luntiang dahon.<br>Ano ang ibig sabihin ng <strong>luntiang</strong>?`, choices:["Maitim","Berde","Malabo","Maputla"], a:1},
+  {q:`Ang pagkakaibigan nina Ana at Liza ay matibay.<br>Ano ang ibig sabihin ng <strong>pagkakaibigan</strong>?`, choices:["Pagtatalo","Ugnayan ng magkaibigan","Kaaway","Pagkakakilala"], a:1},
+  {q:`Nagtanim kami ng mga bulaklak sa hardin.<br>Ano ang ibig sabihin ng <strong>bulaklak</strong>?`, choices:["Halaman na may makukulay na petals","Bunga","Dahon","Baging"], a:0},
+  {q:`Naglakad si Aling Nena sa kalsada pauwi.<br>Ano ang ibig sabihin ng <strong>kalsada</strong>?`, choices:["Daan para sa mga sasakyan at tao","Bahay","Palengke","Paaralan"], a:0},
+  {q:`Nagpakita si Lito ng katapangan sa kanyang ginawa.<br>Ano ang ibig sabihin ng <strong>katapangan</strong>?`, choices:["Takot","Tapang o lakas ng loob","Kakulangan","Kabaitan"], a:1},
+  {q:`Ang bata ay nahulog sa ilog habang naglalaro.<br>Ano ang ibig sabihin ng <strong>ilog</strong>?`, choices:["Maliit na bundok","Daloy ng tubig sa lupa","Dagat","Lawa"], a:1},
+
+  // Mahirap 21-30
+  {q:`Ang paninindigan ni Marco ay hindi natitinag kahit mahirap.<br>Ano ang ibig sabihin ng <strong>paninindigan</strong>?`, choices:["Pagpapatuloy","Matibay na prinsipyo o paniniwala","Pagtalino","Pagkatalo"], a:1},
+  {q:`May kaliwanagan sa kanyang isipan sa kabila ng problema.<br>Ano ang ibig sabihin ng <strong>kaliwanagan</strong>?`, choices:["Liwanag ng isip o malinaw na pag-unawa","Kadiliman","Kalituhan","Pagkabigo"], a:0},
+  {q:`Ang pagsisisi ay nakatulong sa kanya upang magbago.<br>Ano ang ibig sabihin ng <strong>pagsisisi</strong>?`, choices:["Pagkamali","Paghinayang o pag-aalala sa nagawa","Pagkakasala","Paglalaro"], a:1},
+  {q:`Ang guro ay nagbigay ng patnubay sa mga estudyante.<br>Ano ang ibig sabihin ng <strong>patnubay</strong>?`, choices:["Tulong o gabay","Pagkakasala","Payo ng kaaway","Pagtatago"], a:0},
+  {q:`Nakikita sa kanyang pananalig ang tibay ng kanyang puso.<br>Ano ang ibig sabihin ng <strong>pananalig</strong>?`, choices:["Pagkakaroon ng tiwala o pananampalataya","Pag-aalinlangan","Pagtutol","Pagkalito"], a:0},
+  {q:`Ang matalinong bata ay may malikhain na paraan sa paglutas ng problema.<br>Ano ang ibig sabihin ng <strong>malikhain</strong>?`, choices:["Marunong","Mapag-isip at mapanlikha","Tamad","Tapat"], a:1},
+  {q:`Ang kanyang kasipagan ay hinangaan ng lahat.<br>Ano ang ibig sabihin ng <strong>kasipagan</strong>?`, choices:["Katamaran","Kasipagan o pagiging masipag","Kalokohan","Katapangan"], a:1},
+  {q:`Pinakita ni Juan ang kanyang katapatan sa kaibigan.<br>Ano ang ibig sabihin ng <strong>katapatan</strong>?`, choices:["Pagiging tapat o totoo","Pagtataksil","Pagloloko","Pagkukunwari"], a:0},
+  {q:`Ang pagpapahalaga sa pamilya ay mahalaga sa buhay.<br>Ano ang ibig sabihin ng <strong>pagpapahalaga</strong>?`, choices:["Pagkamasayahin","Pagturing bilang mahalaga","Pagkakalimot","Pagkayamot"], a:1},
+  {q:`Nakakabuo siya ng makaagham na ideya sa proyekto.<br>Ano ang ibig sabihin ng <strong>makaagham</strong>?`, choices:["May kinalaman sa agham o siyentipiko","Mapaglaro","Mapagpatawa","Mapagkunwari"], a:0}
+];
+
+/* --- App state --- */
+let state = {
+  pool: [], currentIndex: 0, score: 0, answers: [], name:'', section:''
+};
+
+const nameInput = document.getElementById('nameInput');
+const sectionInput = document.getElementById('sectionInput');
+const difficulty = document.getElementById('difficulty');
+const startBtn = document.getElementById('startBtn');
+const quizArea = document.getElementById('quizArea');
+const qText = document.getElementById('qText');
+const choicesDiv = document.getElementById('choices');
+const scoreEl = document.getElementById('score');
+const qIndex = document.getElementById('qIndex');
+const progressBar = document.getElementById('progressBar');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const finishBtn = document.getElementById('finishBtn');
+const resultArea = document.getElementById('resultArea');
+const resultTitle = document.getElementById('resultTitle');
+const resultText = document.getElementById('resultText');
+const resName = document.getElementById('resName');
+const resSection = document.getElementById('resSection');
+const resScore = document.getElementById('resScore');
+const leaderboardEl = document.getElementById('leaderboard');
+const playAgain = document.getElementById('playAgain');
+const backToQuiz = document.getElementById('backToQuiz');
+const resetBoard = document.getElementById('resetBoard');
+
+/* helpers */
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a}
+function clamp(n,min,max){return Math.max(min,Math.min(max,n))}
+
+/* Prepare pool based on difficulty selection */
+function preparePool(){
+  const sel = difficulty.value;
+  let pool=[];
+  if(sel==='madali') pool = QUESTIONS.slice(0,10);
+  else if(sel==='katamtaman') pool = QUESTIONS.slice(10,20);
+  else if(sel==='mahirap') pool = QUESTIONS.slice(20,30);
+  else pool = QUESTIONS.slice(0,30); // lahat
+  pool = shuffle(pool).slice(0, (sel==='all'?30: pool.length)); // if all default 30
+  return pool;
+}
+
+/* Render current question */
+function renderQuestion(){
+  const item = state.pool[state.currentIndex];
+  if(!item) return;
+  qText.innerHTML = item.q;
+  choicesDiv.innerHTML = '';
+  item.choices.forEach((c,i)=>{
+    const btn = document.createElement('div');
+    btn.className = 'choice';
+    btn.tabIndex = 0;
+    btn.innerHTML = c;
+    btn.dataset.index = i;
+    btn.addEventListener('click', ()=> selectChoice(i));
+    btn.addEventListener('keydown', (e)=>{ if(e.key==='Enter') selectChoice(i) });
+    choicesDiv.appendChild(btn);
+  });
+
+  scoreEl.textContent = state.score;
+  const total = state.pool.length;
+  qIndex.textContent = (state.currentIndex+1) + '/' + total;
+  const pct = Math.round(((state.currentIndex)/total)*100);
+  progressBar.style.width = pct + '%';
+
+  // reflect previously chosen (if revisit)
+  const answered = state.answers[state.currentIndex];
+  if(typeof answered === 'number'){
+    markChoice(answered, false); // show but don't move
+  }
+}
+
+/* Choice selection logic */
+let lockSelect = false;
+function selectChoice(choiceIdx){
+  if(lockSelect) return;
+  lockSelect = true;
+  const item = state.pool[state.currentIndex];
+  const correct = item.a;
+  state.answers[state.currentIndex] = choiceIdx;
+
+  // mark choices
+  markChoice(choiceIdx, true);
+
+  // update score only when first time answering this question
+  if(!item._answered){
+    if(choiceIdx === correct){ state.score += 1; }
+    item._answered = true;
+  }
+
+  scoreEl.textContent = state.score;
+
+  // show correct/wrong highlight
+  const choiceNodes = Array.from(choicesDiv.children);
+  choiceNodes.forEach((el, idx)=>{
+    el.classList.remove('correct','wrong');
+    if(idx === correct) el.classList.add('correct');
+    if(idx === choiceIdx && idx !== correct) el.classList.add('wrong');
+  });
+
+  // show which is correct quickly then move to next
+  setTimeout(()=>{ 
+    lockSelect = false;
+    // auto next if there are more
+    if(state.currentIndex < state.pool.length - 1){
+      state.currentIndex++;
+      renderQuestion();
+    } else {
+      finishQuiz();
+    }
+  }, 900);
+}
+
+function markChoice(choiceIdx, focus){
+  const nodes = Array.from(choicesDiv.children);
+  nodes.forEach((n,i)=> n.style.outline = '');
+  if(nodes[choiceIdx]) {
+    nodes[choiceIdx].style.outline = focus ? '2px solid rgba(0,0,0,0.06)' : '';
+  }
+}
+
+/* Start quiz */
+startBtn.addEventListener('click', ()=>{
+  state.name = nameInput.value.trim() || 'Anonymous';
+  state.section = sectionInput.value.trim() || '—';
+  state.pool = preparePool();
+  state.currentIndex = 0;
+  state.score = 0;
+  state.answers = new Array(state.pool.length);
+  // reset answered marks
+  state.pool.forEach(it=> delete it._answered);
+  quizArea.style.display = '';
+  resultArea.style.display = 'none';
+  renderQuestion();
+});
+
+/* Navigation */
+prevBtn.addEventListener('click', ()=>{
+  if(state.currentIndex > 0) { state.currentIndex--; renderQuestion(); }
+});
+nextBtn.addEventListener('click', ()=>{
+  if(state.currentIndex < state.pool.length -1){ state.currentIndex++; renderQuestion(); }
+});
+finishBtn.addEventListener('click', finishQuiz);
+
+/* finish and save leaderboard local */
+function finishQuiz(){
+  quizArea.style.display = 'none';
+  resultArea.style.display = '';
+  resName.textContent = state.name;
+  resSection.textContent = state.section;
+  resScore.textContent = state.score + ' / ' + state.pool.length;
+  resultText.textContent = `Magaling! Na-save ang iyong resulta sa local leaderboard.`;
+
+  saveToLeaderboard({name:state.name, section:state.section, score:state.score, total: state.pool.length, time:Date.now()});
+  renderLeaderboard();
+}
+
+/* leaderboard persistence (localStorage) */
+const LB_KEY = 'salitapop_leaderboard_v1';
+function getLeaderboard(){ try { return JSON.parse(localStorage.getItem(LB_KEY)) || []; } catch(e){ return []; } }
+function saveToLeaderboard(entry){
+  const lb = getLeaderboard();
+  lb.push(entry);
+  lb.sort((a,b)=> b.score - a.score || a.time - b.time);
+  localStorage.setItem(LB_KEY, JSON.stringify(lb.slice(0,50)));
+}
+function renderLeaderboard(){
+  const lb = getLeaderboard();
+  leaderboardEl.innerHTML = '';
+  if(lb.length === 0){ leaderboardEl.innerHTML = '<li style="background:transparent;color:var(--muted)">Wala pang nakasubmit</li>'; return; }
+  lb.forEach((it, idx)=>{
+    const li = document.createElement('li');
+    li.innerHTML = `<span>#${idx+1} — ${escapeHtml(it.name)} <small style="color:var(--muted);font-weight:600">(${escapeHtml(it.section)})</small></span><span>${it.score}/${it.total}</span>`;
+    leaderboardEl.appendChild(li);
+  });
+}
+
+function escapeHtml(s){ return (s+'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* actions on result */
+playAgain.addEventListener('click', ()=>{ startBtn.click(); });
+backToQuiz.addEventListener('click', ()=>{ resultArea.style.display='none'; quizArea.style.display=''; });
+
+resetBoard.addEventListener('click', ()=>{ if(confirm('Clear local leaderboard?')){ localStorage.removeItem(LB_KEY); renderLeaderboard(); } });
+
+/* initial render */
+renderLeaderboard();
+
+/* Keyboard accessibility: allow Enter to start when typing name */
+nameInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') startBtn.click(); });
+sectionInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') startBtn.click(); });
+
+</script>
+</body>
+</html>
